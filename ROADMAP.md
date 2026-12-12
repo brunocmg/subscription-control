@@ -23,11 +23,12 @@ Subscription Control is an event-driven API that manages plans, subscriptions an
 | Runtime | Node + TypeScript |
 | HTTP | Fastify |
 | Validation | Zod (HTTP bodies and messages) |
-| ORM | Prisma |
+| ORM | TypeORM (`EntitySchema`, no decorators) |
 | Database | PostgreSQL (Docker locally, Neon in prod) |
 | Broker | RabbitMQ (Docker locally, CloudAMQP in prod) |
 | Tests | Vitest + Testcontainers |
-| Docs | OpenAPI (Swagger UI) |
+| Docs | OpenAPI (Swagger UI) for HTTP, AsyncAPI for messages |
+| Observability | OpenTelemetry (Jaeger locally) |
 | CI / hosting | GitHub Actions, Render free |
 
 The API only writes a row plus an outbox event, then returns. The worker consumes from RabbitMQ and is the only code that changes a subscription's status.
@@ -68,7 +69,7 @@ Risk tag in brackets: [G] green, [Y] yellow, [R] red.
 
 ## Current state
 
-The base is Fastify + TypeScript + Vitest, with Prisma (client generated into `src/generated/prisma`) and a Compose file running the API and Postgres. There are no endpoints yet: `/health` is next. The earlier NestJS `POST /api/subscriptions` lives in the git history on `feat/api-endpoints` and is rewritten in Phase 2, after the new schema.
+The base is Fastify + TypeScript + Vitest, with Prisma (client generated into `src/generated/prisma`) and a Compose file running the API and Postgres. Prisma is replaced by TypeORM in Phase 0, before any schema exists. There are no endpoints yet: `/health` is next. The earlier NestJS `POST /api/subscriptions` lives in the git history on `feat/api-endpoints` and is rewritten in Phase 2, after the new schema.
 
 ## Phase 0: Foundation
 
@@ -79,14 +80,14 @@ Done when `docker compose up` runs the API, Postgres and RabbitMQ, and CI is gre
 - [ ] [G] `/health` and structured logging (pino)
 - [ ] [G] Env validation with Zod (fail fast on missing variables)
 - [ ] [G] Docker Compose with Postgres and RabbitMQ (management UI enabled)
-- [ ] [G] Prisma setup: connection, `db:migrate` and `db:seed` scripts
+- [ ] [Y] Replace Prisma with TypeORM: remove Prisma deps, config and generated client; add a `DataSource`, `db:migrate` and `db:seed` scripts
 - [ ] [G] GitHub Actions CI: lint, typecheck, test on every PR
 
 ## Phase 1: Plans and data model
 
 Done when plans can be created and listed, and all three tables exist.
 
-- [ ] [R] Prisma schema for Plan, Subscription and Event (new columns, enums, migration)
+- [ ] [R] TypeORM entities (`EntitySchema`) for Plan, Subscription and Event (columns, enums, migration)
 - [ ] [Y] `POST /api/plans` and `GET /api/plans` with Zod validation
 - [ ] [Y] `GET /api/plans/:id` with 404 handling
 - [ ] [G] Global error handler with a consistent error body
@@ -139,7 +140,7 @@ Done when upgrade, downgrade, cancel and renewal all run through events.
 Done when the report endpoint matches the database after a seeded simulation.
 
 - [ ] [Y] `GET /api/reports/subscriptions`: total active, total canceled, active per plan
-- [ ] [Y] Single aggregate query (`groupBy`), covered by an integration test
+- [ ] [Y] Single aggregate query (QueryBuilder `GROUP BY`), covered by an integration test
 - [ ] [G] Seed script with a realistic mix of subscriptions and payment events
 
 ## Phase 7: Quality, docs and deploy
@@ -148,7 +149,8 @@ Done when there is a public URL, a README with an architecture diagram, and a Po
 
 - [ ] [Y] Integration tests with Testcontainers (Postgres + RabbitMQ), including the full webhook-to-status flow
 - [ ] [G] OpenAPI docs served at `/docs`
-- [ ] [Y] Correlation id from HTTP request to message to worker logs
+- [ ] [G] AsyncAPI spec for the exchange, queues and message contracts, generated from the shared Zod schemas
+- [ ] [Y] OpenTelemetry tracing from HTTP request through outbox and RabbitMQ to the worker, trace id in logs, Jaeger in Compose
 - [ ] [Y] Deploy API and worker on free hosting (open question below)
 - [ ] [G] Postman/Insomnia collection in the repo
 - [ ] [G] README: architecture diagram, how to run, design decisions, demo GIF

@@ -1,6 +1,6 @@
 # CLAUDE.md
 
-Event-driven subscription API (Fastify + TypeScript + Prisma + RabbitMQ). Source of truth for scope and order: [ROADMAP.md](ROADMAP.md).
+Event-driven subscription API (Fastify + TypeScript + TypeORM + RabbitMQ). Source of truth for scope and order: [ROADMAP.md](ROADMAP.md).
 
 ## Workflow
 
@@ -22,7 +22,7 @@ Event-driven subscription API (Fastify + TypeScript + Prisma + RabbitMQ). Source
 - `npm run build` then `npm start`: compile to `dist/` and run it
 - `npm run typecheck`, `npm run lint` (check only), `npm run lint:fix`, `npm run format`
 - `npm test`: Vitest, tests live next to the code as `*.test.ts`
-- `npx prisma generate`: required after every install; the client is generated into `src/generated/prisma` (gitignored)
+- `npx prisma generate`: required after every install until Prisma is replaced by TypeORM (Phase 0); the client is generated into `src/generated/prisma` (gitignored)
 - `docker compose up -d --build`: API + Postgres. If the app fails with `tsx: not found`, add `-V` to renew the anonymous node_modules volume
 
 ## Pitfalls
@@ -31,4 +31,6 @@ Event-driven subscription API (Fastify + TypeScript + Prisma + RabbitMQ). Source
 - Import alias is `#app/*` (package.json `imports`: `src` with the `development` condition, `dist` otherwise). `#/*` is invalid in Node. Use `.js` extensions in relative imports.
 - Windows: if `npm test` fails with `Cannot read properties of undefined (reading 'config')`, the terminal cwd has a lowercase drive letter (`c:\`). Open it as `C:\...`.
 - Billing dates: month-end (Jan 31 + 1 month, Feb 29) must be tested, never use a plain `setMonth(+1)`.
+- TypeORM: `tsx` and Vitest use esbuild, which does not emit decorator metadata. Define entities with `EntitySchema` and always set an explicit column `type`.
+- TypeORM CLI is not ESM-aware: run it through `tsx ./node_modules/typeorm/cli.js`.
 - Add here anything the AI got wrong twice.
