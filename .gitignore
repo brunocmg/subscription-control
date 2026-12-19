@@ -144,3 +144,7 @@ vite.config.ts.timestamp-*
 /generated/prisma
 /src/generated/
 prisma/generated
+
+# Local assistant config
+CLAUDE.md
+.claude/
